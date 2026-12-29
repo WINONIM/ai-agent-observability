@@ -1,0 +1,28 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Python & Tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+
+# Local Buffers, State & Scratch Artifacts
+.agent-observability/
+*.db
+*.sqlite
+*.sqlite3
+scratch/
+tmp/
+.DS_Store
