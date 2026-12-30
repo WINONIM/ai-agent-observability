@@ -11,6 +11,12 @@ Captures nested tool calls, internal LLM thinking traces, and per-turn model met
 
 ![Arize Phoenix trace waterfall for a local agent session](docs/assets/ai-agent-observability.png)
 
+### Interactive Walkthrough
+
+
+
+
+
 ## 2. How does it work?
 
 ```mermaid
