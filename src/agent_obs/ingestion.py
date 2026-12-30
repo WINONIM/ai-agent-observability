@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_obs.config import ObservabilityConfig
+from agent_obs.config import ConfigError, ObservabilityConfig
 
 
 class IngestionError(ValueError):
@@ -101,6 +101,9 @@ def _resolve_transcript_path(
     explicit = payload.get("transcript_path")
     if isinstance(explicit, str) and explicit.strip():
         return Path(explicit.strip())
+
+    if config.transcript_dir is None:
+        raise ConfigError("Missing required environment variable AGENT_OBS_TRANSCRIPT_DIR.")
 
     candidates = (
         config.transcript_dir / session_id / ".system_generated" / "logs" / "transcript_full.jsonl",
