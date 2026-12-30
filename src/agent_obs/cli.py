@@ -11,6 +11,7 @@ import typer
 from agent_obs import __version__
 from agent_obs.config import ConfigError, ObservabilityConfig
 from agent_obs.ingestion import IngestionError, ingest_hook_event
+from agent_obs.telemetry import export_merged_event
 
 app = typer.Typer(
     name="agent-obs",
@@ -84,12 +85,18 @@ def ingest(
         int,
         typer.Option("--offset", help="Starting byte offset in transcript_full.jsonl."),
     ] = 0,
+    export: Annotated[
+        bool,
+        typer.Option("--export/--no-export", help="Export OpenInference spans via OTLP/HTTP."),
+    ] = False,
 ) -> None:
     """Read a lifecycle hook JSON payload from stdin and emit merged turn/tool JSON."""
     try:
         config = ObservabilityConfig.from_env()
         raw_payload = sys.stdin.read()
         result = ingest_hook_event(raw_payload, config=config, byte_offset=offset)
+        if export:
+            export_merged_event(result.event, config=config)
     except (ConfigError, IngestionError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
