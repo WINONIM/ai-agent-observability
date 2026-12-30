@@ -13,9 +13,7 @@ Captures nested tool calls, internal LLM thinking traces, and per-turn model met
 
 ### Interactive Walkthrough
 
-
-
-
+https://github.com/user-attachments/assets/68a92e33-720a-4048-a239-d8d90c91f247
 
 ## 2. How does it work?
 
