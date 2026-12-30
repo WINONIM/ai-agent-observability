@@ -45,6 +45,7 @@ def test_cli_ingest_reads_stdin_and_emits_merged_json(tmp_path: Path) -> None:
         }
     )
     env = {
+        "HOME": str(tmp_path / "home"),
         "AGENT_OBS_TRANSCRIPT_DIR": str(transcript_dir),
         "AGENT_OBS_STATE_DIR": str(tmp_path / ".agent-observability"),
     }
@@ -65,7 +66,7 @@ def test_cli_ingest_exits_nonzero_when_env_or_payload_invalid(tmp_path: Path) ->
         app,
         ["ingest"],
         input='{"session_id": "s1", "hook_event_name": "AfterAgent"}',
-        env={"AGENT_OBS_TRANSCRIPT_DIR": ""},
+        env={"HOME": str(tmp_path / "home"), "AGENT_OBS_TRANSCRIPT_DIR": ""},
     )
     assert missing_env_result.exit_code != 0
 
@@ -74,8 +75,26 @@ def test_cli_ingest_exits_nonzero_when_env_or_payload_invalid(tmp_path: Path) ->
         ["ingest"],
         input="not-valid-json",
         env={
+            "HOME": str(tmp_path / "home"),
             "AGENT_OBS_TRANSCRIPT_DIR": str(tmp_path / "brain"),
             "AGENT_OBS_STATE_DIR": str(tmp_path / ".agent-observability"),
         },
     )
     assert bad_payload_result.exit_code != 0
+
+
+def test_cli_show_paths_flag_and_subcommand_display_resolved_xdg_paths(tmp_path: Path) -> None:
+    fake_home = tmp_path / "home"
+    env = {
+        "HOME": str(fake_home),
+        "PHOENIX_COLLECTOR_ENDPOINT": "http://localhost:6006/v1/traces",
+    }
+
+    for args in (["--show-paths"], ["paths"]):
+        result = runner.invoke(app, args, env=env)
+        assert result.exit_code == 0
+        assert str(fake_home / ".config" / "agent-obs" / ".env") in result.stdout
+        assert str(fake_home / ".local" / "state" / "agent-obs" / "buffer.db") in result.stdout
+        assert str(fake_home / ".local" / "state" / "agent-obs" / "phoenix") in result.stdout
+        assert str(fake_home / ".cache" / "agent-obs") in result.stdout
+        assert "http://localhost:6006/v1/traces" in result.stdout

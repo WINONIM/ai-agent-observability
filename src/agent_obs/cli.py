@@ -19,9 +19,32 @@ app = typer.Typer(
 )
 
 
+def _emit_paths() -> None:
+    try:
+        config = ObservabilityConfig.from_env()
+    except ConfigError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    lines = (
+        f"Config file:      {config.config_file}",
+        f"SQLite buffer DB: {config.sqlite_path}",
+        f"Phoenix data dir: {config.phoenix_data_dir}",
+        f"Cache dir:        {config.cache_dir}",
+        f"Phoenix endpoint: {config.phoenix_endpoint}",
+    )
+    typer.echo("\n".join(lines))
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"agent-obs {__version__}")
+        raise typer.Exit()
+
+
+def _show_paths_callback(value: bool) -> None:
+    if value:
+        _emit_paths()
         raise typer.Exit()
 
 
@@ -36,8 +59,23 @@ def main(
             is_eager=True,
         ),
     ] = False,
+    show_paths: Annotated[
+        bool,
+        typer.Option(
+            "--show-paths",
+            help="Print resolved XDG paths and target Phoenix endpoint, then exit.",
+            callback=_show_paths_callback,
+            is_eager=True,
+        ),
+    ] = False,
 ) -> None:
     """Agent observability CLI root command."""
+
+
+@app.command("paths")
+def paths() -> None:
+    """Print resolved XDG paths and target Phoenix OTLP endpoint."""
+    _emit_paths()
 
 
 @app.command("ingest")
