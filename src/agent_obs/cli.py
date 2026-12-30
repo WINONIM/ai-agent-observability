@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -16,6 +17,11 @@ from agent_obs.buffer import (
 )
 from agent_obs.config import ConfigError, ObservabilityConfig
 from agent_obs.ingestion import IngestionError, ingest_hook_event
+from agent_obs.installer import (
+    InstallerError,
+    install_gemini_hooks,
+    resolve_gemini_settings_path,
+)
 from agent_obs.telemetry import export_merged_event
 
 app = typer.Typer(
@@ -152,3 +158,22 @@ def prune(
         raise typer.Exit(code=1) from exc
 
     typer.echo(json.dumps({"pruned_records": pruned, "days": days}))
+
+
+@app.command("install")
+def install(
+    settings_path: Annotated[
+        Path | None,
+        typer.Option("--settings-path", help="Override target Gemini CLI settings.json path."),
+    ] = None,
+) -> None:
+    """Idempotently register agent-obs lifecycle hooks in Gemini CLI settings.json."""
+    try:
+        ObservabilityConfig.from_env()
+        target_path = settings_path if settings_path is not None else resolve_gemini_settings_path()
+        changed = install_gemini_hooks(target_path)
+    except (ConfigError, InstallerError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(json.dumps({"settings_path": str(target_path), "updated": changed}))
