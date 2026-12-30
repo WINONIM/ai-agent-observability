@@ -9,7 +9,7 @@ IDE and CLI agent lifecycle hooks fire from arbitrary target repositories where 
 ## Decision
 We package `agent-obs` as a globally callable `uv tool` CLI (`agent-obs = "agent_obs.cli:app"`) and standardize all host configuration, transient buffers, and Dockerized Phoenix persistence on the **XDG Base Directory** layout (`APP_NAME = "agent-obs"`):
 1. **Layered Configuration (`~/.config/agent-obs/.env`):** Load runtime settings in precedence order `OS Environment Variables` → `./.env` (local dev override) → `~/.config/agent-obs/.env` (global default), auto-creating config and state directories on startup.
-2. **Unified Host State (`~/.local/state/agent-obs/`) & Cache (`~/.cache/agent-obs/`):** Store the transient write-ahead `buffer.db` and rotating `agent-obs.log` alongside a bind-mounted `${HOME}/.local/state/agent-obs/phoenix:/phoenix` directory (`PHOENIX_WORKING_DIR=/phoenix`) in root `docker-compose.yml`, while communicating strictly over OTLP/HTTP (`http://localhost:6006/v1/traces`) and pruning exported rows from `buffer.db`.
+2. **Unified Host State (`~/.local/state/agent-obs/`) & Cache (`~/.cache/agent-obs/`):** Store the transient write-ahead `buffer.db` and rotating `agent-obs.log` alongside a bind-mounted `${HOME}/.local/state/agent-obs/phoenix:/data` directory (`PHOENIX_WORKING_DIR=/data`) in root `docker-compose.yml`, while communicating strictly over OTLP/HTTP (`http://localhost:6006/v1/traces`) and pruning exported rows from `buffer.db`.
 3. **Path Diagnostics (`agent-obs --show-paths`):** Expose a CLI flag printing active resolved paths for config, `buffer.db`, cache, Phoenix host data directory, and target OTLP endpoint from any working directory.
 
 ## Alternatives Considered & Trade-offs

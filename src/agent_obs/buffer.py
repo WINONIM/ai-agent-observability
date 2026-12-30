@@ -57,6 +57,7 @@ class HookProcessResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "decision": "allow",
             "session_id": self.session_id,
             "event_kind": self.event_kind,
             "trace_id": self.trace_id,
