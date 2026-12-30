@@ -9,6 +9,11 @@ from typing import Annotated
 import typer
 
 from agent_obs import __version__
+from agent_obs.buffer import (
+    flush_pending_spans,
+    handle_lifecycle_hook,
+    prune_stale_records,
+)
 from agent_obs.config import ConfigError, ObservabilityConfig
 from agent_obs.ingestion import IngestionError, ingest_hook_event
 from agent_obs.telemetry import export_merged_event
@@ -102,3 +107,48 @@ def ingest(
         raise typer.Exit(code=1) from exc
 
     typer.echo(json.dumps(result.to_dict()))
+
+
+@app.command("hook")
+def hook() -> None:
+    """Process one ephemeral lifecycle hook subprocess using SQLite state & buffer."""
+    try:
+        config = ObservabilityConfig.from_env()
+        raw_payload = sys.stdin.read()
+        outcome = handle_lifecycle_hook(raw_payload, config=config)
+    except (ConfigError, IngestionError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(json.dumps(outcome.to_dict()))
+
+
+@app.command("flush")
+def flush() -> None:
+    """Flush queued offline spans from buffer.db to Arize Phoenix."""
+    try:
+        config = ObservabilityConfig.from_env()
+        flushed = flush_pending_spans(config=config)
+    except ConfigError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(json.dumps({"flushed_spans": flushed}))
+
+
+@app.command("prune")
+def prune(
+    days: Annotated[
+        int,
+        typer.Option("--days", help="Prune buffered records older than N days."),
+    ] = 7,
+) -> None:
+    """Prune stale buffered spans and inactive session cursors from buffer.db."""
+    try:
+        config = ObservabilityConfig.from_env()
+        pruned = prune_stale_records(config=config, days=days)
+    except (ConfigError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    typer.echo(json.dumps({"pruned_records": pruned, "days": days}))

@@ -35,6 +35,7 @@ def create_otlp_exporter(
     config: ObservabilityConfig,
     *,
     session: requests.Session | None = None,
+    timeout: float = 1.5,
 ) -> OTLPSpanExporter:
     """Create an OTLP/HTTP span exporter configured from ObservabilityConfig."""
     headers: dict[str, str] | None = None
@@ -44,6 +45,7 @@ def create_otlp_exporter(
         endpoint=_normalize_otlp_traces_endpoint(config.phoenix_endpoint),
         headers=headers,
         session=session,
+        timeout=timeout,
     )
 
 
