@@ -25,4 +25,5 @@ node_modules/
 *.sqlite3
 scratch/
 tmp/
+*.mp4
 .DS_Store
